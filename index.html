@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Duel Hub · Local 2‑Player</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      background: radial-gradient(circle at top, #0f172a 0, #020617 40%, #000 80%);
+      color: #e5e7eb;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 0, #22c55e22, transparent 45%),
+                  radial-gradient(circle at 80% 0, #3b82f622, transparent 50%),
+                  #020617;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0 100%, #f9731622, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 12px 16px 10px;
+      background: linear-gradient(180deg, #020617ee 0%, #020617e0 65%, #02061700 100%);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.9);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-badge {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: radial-gradient(circle at top, #22c55e, #16a34a);
+      color: #022c22;
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.65);
+    }
+
+    .top-subtitle {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .pill-bar {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10px;
+      color: #9ca3af;
+    }
+
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: rgba(15, 23, 42, 0.9);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+      animation: pulse-dot 1.5s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.3); opacity: 1; }
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 16px;
+      gap: 10px;
+    }
+
+    .card {
+      border-radius: 16px;
+      border: 1px solid rgba(15, 23, 42, 0.95);
+      background: radial-gradient(circle at top left, #020617, #020617dd 55%, #020617f5);
+      padding: 10px 12px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.65);
+    }
+
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #6b7280;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title span.icon { font-size: 14px; }
+
+    .field { margin-bottom: 8px; }
+
+    .label {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 2px;
+    }
+
+    input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 999px;
+      border: 1px solid #111827;
+      background: radial-gradient(circle at top, #020617, #020617);
+      color: #e5e7eb;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.16s, box-shadow 0.16s, transform 0.08s;
+    }
+
+    input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.8);
+      transform: translateY(-1px);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 6px 2px 2px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid #111827;
+      background: radial-gradient(circle at top, #020617, #020617);
+      color: #e5e7eb;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s, border-color 0.16s, transform 0.08s, box-shadow 0.16s;
+    }
+
+    .tab-btn span.emoji { font-size: 15px; }
+
+    .tab-btn small {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #9ca3af;
+    }
+
+    .tab-btn.active {
+      border-color: #2563eb;
+      background: radial-gradient(circle at top, #1d4ed8, #0b1120 70%);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.85), 0 10px 25px rgba(37, 99, 235, 0.4);
+    }
+
+    .tab-btn:active {
+      transform: scale(0.96);
+      box-shadow: none;
+    }
+
+    /* Game header */
+    .game-header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 2px 2px 0;
+    }
+
+    .game-title {
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .game-title-pill {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: #9ca3af;
+    }
+
+    .game-meta {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .players-label {
+      font-size: 11px;
+      color: #a5b4fc;
+      margin-top: 2px;
+    }
+
+    /* Game area */
+    .game-area {
+      flex: 1;
+      border-radius: 18px;
+      border: 1px solid rgba(15, 23, 42, 0.95);
+      background:
+        radial-gradient(circle at 15% 0, #22c55e22, transparent 55%),
+        radial-gradient(circle at 85% 0, #3b82f622, transparent 55%),
+        #020617;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8);
+      position: relative;
+    }
+
+    .hidden { display: none !important; }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      background: radial-gradient(circle at top, #020617, #020617);
+      color: #e5e7eb;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+    }
+
+    .btn.primary {
+      background: radial-gradient(circle at top, #22c55e, #16a34a);
+      border-color: #22c55e;
+      color: #022c22;
+    }
+
+    .btn:hover {
+      background: #111827;
+      border-color: #4b5563;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.85);
+    }
+
+    .btn.primary:hover {
+      box-shadow: 0 14px 30px rgba(34, 197, 94, 0.6);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+      box-shadow: none;
+    }
+
+    .placeholder {
+      text-align: center;
+      max-width: 320px;
+      color: #9ca3af;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .placeholder strong { color: #e5e7eb; }
+
+    /* Win overlay */
+    .win-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease-out;
+      z-index: 3;
+    }
+
+    .win-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .win-message {
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: radial-gradient(circle at top, #facc15, #f97316);
+      color: #111827;
+      font-size: 18px;
+      font-weight: 700;
+      box-shadow: 0 18px 40px rgba(250, 204, 21, 0.6);
+    }
+
+    /* Confetti / particles */
+    .confetti-container {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 6px;
+      height: 10px;
+      border-radius: 2px;
+      opacity: 0;
+      animation: confetti-fall 900ms ease-out forwards;
+    }
+
+    @keyframes confetti-fall {
+      0% {
+        transform: translate3d(0, -20%, 0) rotateZ(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate3d(0, 120%, 0) rotateZ(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* Tic Tac Toe */
+    .ttt-wrapper {
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      animation: fade-in 0.3s ease-out;
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .ttt-status {
+      font-size: 14px;
+      text-align: center;
+      color: #e5e7eb;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+    }
+
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(70px, 90px));
+      grid-auto-rows: minmax(70px, 90px);
+      gap: 8px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .ttt-cell {
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      background: radial-gradient(circle at top, #020617, #020617);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.16s, border-color 0.16s, transform 0.1s, box-shadow 0.16s;
+    }
+
+    .ttt-cell:hover {
+      border-color: #60a5fa;
+      background: radial-gradient(circle at top, #1e293b, #020617);
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .ttt-cell:active {
+      transform: scale(0.95);
+      box-shadow: none;
+    }
+
+    .ttt-cell.winning {
+      border-color: #facc15;
+      background: radial-gradient(circle at top, #facc15, #f97316);
+      color: #0b1020;
+      box-shadow: 0 14px 30px rgba(250, 204, 21, 0.8);
+    }
+
+    /* UNO */
+    .uno-wrapper {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+      animation: fade-in 0.3s ease-out;
+    }
+
+    .uno-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding: 2px 0;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .uno-row::-webkit-scrollbar { height: 4px; }
+    .uno-row::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 999px;
+    }
+
+    .uno-section-label {
+      text-align: center;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .uno-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 4px 0;
+    }
+
+    .uno-pile-label {
+      font-size: 11px;
+      color: #9ca3af;
+      text-align: center;
+      margin-bottom: 2px;
+    }
+
+    .uno-card {
+      width: 52px;
+      height: 80px;
+      border-radius: 10px;
+      border: 2px solid #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f9fafb;
+      font-weight: 700;
+      font-size: 20px;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      flex: 0 0 auto;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.1s, box-shadow 0.15s, filter 0.12s;
+    }
+
+    .uno-card::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 14px;
+      border: 2px solid rgba(15, 23, 42, 0.7);
+      pointer-events: none;
+    }
+
+    .uno-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.9);
+      filter: brightness(1.05);
+    }
+
+    .uno-card:active {
+      transform: translateY(0) scale(0.97);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.8);
+    }
+
+    .uno-card.red { background: radial-gradient(circle at top, #ef4444, #b91c1c); }
+    .uno-card.green { background: radial-gradient(circle at top, #22c55e, #15803d); }
+    .uno-card.blue { background: radial-gradient(circle at top, #3b82f6, #1d4ed8); }
+    .uno-card.yellow { background: radial-gradient(circle at top, #eab308, #ca8a04); }
+    .uno-card.back {
+      background: radial-gradient(circle at top, #111827, #020617);
+      border-color: #f9fafb;
+    }
+
+    .uno-card-value { position: relative; z-index: 1; }
+
+    .uno-turn-label {
+      text-align: center;
+      font-size: 12px;
+      color: #e5e7eb;
+      min-height: 18px;
+    }
+
+    .uno-controls {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* Math Duel */
+    .math-wrapper {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      animation: fade-in 0.3s ease-out;
+      font-size: 14px;
+    }
+
+    .math-question {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .math-sub {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .math-input-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 260px;
+      justify-content: center;
+    }
+
+    .math-input-row input {
+      flex: 1;
+      text-align: center;
+    }
+
+    .math-score-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      font-size: 12px;
+      color: #e5e7eb;
+    }
+
+    .math-score-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .math-status {
+      font-size: 12px;
+      color: #9ca3af;
+      min-height: 18px;
+      text-align: center;
+    }
+
+    /* Word Duel */
+    .word-wrapper {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      animation: fade-in 0.3s ease-out;
+      font-size: 14px;
+    }
+
+    .word-scrambled {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .word-sub {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 4px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .word-input-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 260px;
+      justify-content: center;
+    }
+
+    .word-input-row input {
+      flex: 1;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .word-score-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      font-size: 12px;
+      color: #e5e7eb;
+    }
+
+    .word-score-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .word-status {
+      font-size: 12px;
+      color: #9ca3af;
+      min-height: 18px;
+      text-align: center;
+    }
+
+    /* Memory Flash Duel */
+    .mem-wrapper {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      animation: fade-in 0.3s ease-out;
+      font-size: 14px;
+    }
+
+    .mem-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .mem-card {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      border: 1px solid #1f2937;
+      background: radial-gradient(circle at top, #020617, #020617);
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.16s, border-color 0.16s, transform 0.1s, box-shadow 0.16s;
+      position: relative;
+      perspective: 600px;
+    }
+
+    .mem-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      transform-style: preserve-3d;
+      transition: transform 0.28s ease-out;
+    }
+
+    .mem-card.flipped .mem-card-inner,
+    .mem-card.matched .mem-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .mem-card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .mem-card-front {
+      background: radial-gradient(circle at top, #1e293b, #020617);
+      color: #4b5563;
+    }
+
+    .mem-card-back {
+      background: radial-gradient(circle at top, #22c55e, #16a34a);
+      color: #022c22;
+      transform: rotateY(180deg);
+    }
+
+    .mem-card.p2 .mem-card-back {
+      background: radial-gradient(circle at top, #3b82f6, #1d4ed8);
+      color: #0b1020;
+    }
+
+    .mem-card:hover {
+      border-color: #60a5fa;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .mem-card:active {
+      transform: scale(0.95);
+      box-shadow: none;
+    }
+
+    .mem-status {
+      font-size: 12px;
+      color: #9ca3af;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .mem-score-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .mem-score-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    @media (min-width: 600px) {
+      .app {
+        margin: 16px 0;
+        border-radius: 22px;
+        border: 1px solid #111827;
+      }
+      .top-bar {
+        border-radius: 22px 22px 0 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="top-row">
+        <div>
+          <div class="top-title">
+            Duel Hub
+            <span class="top-badge">2‑Player</span>
+          </div>
+          <div class="top-subtitle">Mini games on one device</div>
+        </div>
+      </div>
+      <div class="pill-bar">
+        <span class="pill">
+          <span class="pill-dot"></span>
+          Offline
+        </span>
+        <span class="pill">Tap a game</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- Players -->
+      <section class="card">
+        <div class="section-title">
+          <span class="icon">👥</span>
+          Players
+        </div>
+        <div class="field">
+          <div class="label">Player 1</div>
+          <input id="p1-name" placeholder="Alice" />
+        </div>
+        <div class="field">
+          <div class="label">Player 2</div>
+          <input id="p2-name" placeholder="Bob" />
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <section class="card" style="padding-bottom: 8px;">
+        <div class="section-title">
+          <span class="icon">🎮</span>
+          Games
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" data-game="tic-tac-toe">
+            <span class="emoji">❌⭕</span><span>Tic Tac Toe</span><small>Classic</small>
+          </button>
+          <button class="tab-btn" data-game="uno">
+            <span class="emoji">🃏</span><span>UNO</span><small>Simple</small>
+          </button>
+          <button class="tab-btn" data-game="math-duel">
+            <span class="emoji">➗</span><span>Math</span><small>Duel</small>
+          </button>
+          <button class="tab-btn" data-game="word-duel">
+            <span class="emoji">🔤</span><span>Words</span><small>Duel</small>
+          </button>
+          <button class="tab-btn" data-game="mindgrid">
+            <span class="emoji">🧠</span><span>Memory Flash</span><small>Duel</small>
+          </button>
+        </div>
+      </section>
+
+      <!-- Game header -->
+      <section class="game-header">
+        <div class="game-title">
+          <span id="game-title">Tic Tac Toe</span>
+          <span class="game-title-pill" id="game-pill">Classic duel</span>
+        </div>
+        <div class="game-meta" id="game-meta">
+          Tap to place X / O. 3 in a row wins.
+        </div>
+        <div class="players-label" id="players-label">Players: Player 1 vs Player 2</div>
+      </section>
+
+      <!-- Game area -->
+      <section class="game-area">
+        <!-- Tic Tac Toe -->
+        <div id="view-ttt">
+          <div class="ttt-wrapper">
+            <div class="ttt-status" id="ttt-status"></div>
+            <div class="ttt-board" id="ttt-board"></div>
+            <button class="btn primary" id="ttt-reset">Reset</button>
+          </div>
+        </div>
+
+        <!-- UNO -->
+        <div id="view-uno" class="hidden">
+          <div class="uno-wrapper">
+            <div class="uno-section-label" id="uno-top-label"></div>
+            <div class="uno-row" id="uno-hand-top"></div>
+            <div>
+              <div class="uno-center">
+                <div>
+                  <div class="uno-pile-label">Discard</div>
+                  <div id="uno-discard"></div>
+                </div>
+                <div>
+                  <div class="uno-pile-label">Draw</div>
+                  <div id="uno-draw-pile"></div>
+                </div>
+              </div>
+              <div class="uno-turn-label" id="uno-status"></div>
+              <div class="uno-controls">
+                <button class="btn primary" id="uno-draw-btn">Draw</button>
+                <button class="btn" id="uno-reset-btn">New round</button>
+              </div>
+            </div>
+            <div class="uno-row" id="uno-hand-bottom"></div>
+            <div class="uno-section-label" id="uno-bottom-label"></div>
+          </div>
+        </div>
+
+        <!-- Math Duel -->
+        <div id="view-math-duel" class="hidden">
+          <div class="math-wrapper">
+            <div class="math-question" id="math-question"></div>
+            <div class="math-sub">
+              <span id="math-sub"></span>
+              <span id="math-timer"></span>
+            </div>
+            <div class="math-score-row">
+              <div class="math-score-badge" id="math-score-p1"></div>
+              <div class="math-score-badge" id="math-score-p2"></div>
+            </div>
+            <div class="math-input-row">
+              <input id="math-answer" type="number" inputmode="numeric" placeholder="Answer" />
+              <button class="btn primary" id="math-submit">OK</button>
+            </div>
+            <div class="math-status" id="math-status"></div>
+            <button class="btn" id="math-reset">Reset</button>
+          </div>
+        </div>
+
+        <!-- Word Duel -->
+        <div id="view-word-duel" class="hidden">
+          <div class="word-wrapper">
+            <div class="word-scrambled" id="word-scrambled"></div>
+            <div class="word-sub">
+              <span id="word-sub"></span>
+              <span id="word-timer"></span>
+            </div>
+            <div class="word-score-row">
+              <div class="word-score-badge" id="word-score-p1"></div>
+              <div class="word-score-badge" id="word-score-p2"></div>
+            </div>
+            <div class="word-input-row">
+              <input id="word-answer" placeholder="Word" />
+              <button class="btn primary" id="word-submit">OK</button>
+            </div>
+            <div class="word-status" id="word-status"></div>
+            <button class="btn" id="word-reset">Reset</button>
+          </div>
+        </div>
+
+        <!-- Memory Flash Duel (replaces MindGrid) -->
+        <div id="view-mindgrid" class="hidden">
+          <div class="mem-wrapper">
+            <div class="mem-score-row">
+              <div class="mem-score-badge" id="mem-score-p1"></div>
+              <div class="mem-score-badge" id="mem-score-p2"></div>
+            </div>
+            <div class="mem-status" id="mem-status"></div>
+            <div class="mem-board" id="mem-board"></div>
+            <button class="btn" id="mem-reset">Reset</button>
+          </div>
+        </div>
+
+        <!-- Winner overlay -->
+        <div id="win-overlay" class="win-overlay">
+          <div class="win-message" id="win-message"></div>
+        </div>
+        <div id="confetti-container" class="confetti-container"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Player names
+    const p1Input = document.getElementById("p1-name");
+    const p2Input = document.getElementById("p2-name");
+    const playersLabel = document.getElementById("players-label");
+    function getP1Name() { return p1Input.value.trim() || "Player 1"; }
+    function getP2Name() { return p2Input.value.trim() || "Player 2"; }
+    function updatePlayersLabel() {
+      playersLabel.textContent = `Players: ${getP1Name()} vs ${getP2Name()}`;
+    }
+    p1Input.addEventListener("input", () => { updatePlayersLabel(); unoRender(); mathRender(); wordRender(); memRender(); });
+    p2Input.addEventListener("input", () => { updatePlayersLabel(); unoRender(); mathRender(); wordRender(); memRender(); });
+    updatePlayersLabel();
+
+    // Tabs & overlay
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const views = {
+      "tic-tac-toe": document.getElementById("view-ttt"),
+      "uno": document.getElementById("view-uno"),
+      "math-duel": document.getElementById("view-math-duel"),
+      "word-duel": document.getElementById("view-word-duel"),
+      "mindgrid": document.getElementById("view-mindgrid"),
+    };
+    const gameTitleEl = document.getElementById("game-title");
+    const gameMetaEl = document.getElementById("game-meta");
+    const gamePillEl = document.getElementById("game-pill");
+
+    const metaText = {
+      "tic-tac-toe": "Tap to place X / O. 3 in a row wins.",
+      "uno": "Match color or number. Draw if you can't play.",
+      "math-duel": "Answer in time. First to 5 wins.",
+      "word-duel": "Unscramble in time. First to 5 wins.",
+      "mindgrid": "Remember and match pairs. Most pairs wins.",
+    };
+    const pillText = {
+      "tic-tac-toe": "Classic duel",
+      "uno": "Card chaos",
+      "math-duel": "Brain race",
+      "word-duel": "Word clash",
+      "mindgrid": "Memory duel",
+    };
+    let currentGame = "tic-tac-toe";
+
+    const winOverlay = document.getElementById("win-overlay");
+    const winMessageEl = document.getElementById("win-message");
+    let winOverlayTimer = null;
+    function clearWinnerOverlay() {
+      winOverlay.classList.remove("visible");
+      winMessageEl.textContent = "";
+      if (winOverlayTimer) { clearTimeout(winOverlayTimer); winOverlayTimer = null; }
+    }
+    function showWinnerOverlay(message) {
+      clearWinnerOverlay();
+      winMessageEl.textContent = message;
+      winOverlay.classList.add("visible");
+      winOverlayTimer = setTimeout(clearWinnerOverlay, 3000);
+    }
+
+    function selectGame(key) {
+      currentGame = key;
+      clearWinnerOverlay();
+      tabButtons.forEach(btn =>
+        btn.classList.toggle("active", btn.dataset.game === key)
+      );
+      Object.values(views).forEach(el => el.classList.add("hidden"));
+      if (views[key]) views[key].classList.remove("hidden");
+      const pretty = {
+        "tic-tac-toe": "Tic Tac Toe",
+        "uno": "UNO (Local)",
+        "math-duel": "Math Duel",
+        "word-duel": "Word Duel",
+        "mindgrid": "Memory Flash Duel",
+      }[key] || key;
+      gameTitleEl.textContent = pretty;
+      gameMetaEl.textContent = metaText[key] || "";
+      gamePillEl.textContent = pillText[key] || "";
+      if (key === "uno") unoRender();
+      if (key === "math-duel") mathRender();
+      if (key === "word-duel") wordRender();
+      if (key === "mindgrid") memRender();
+    }
+    tabButtons.forEach(btn => btn.addEventListener("click", () => selectGame(btn.dataset.game)));
+
+    // Tic Tac Toe
+    const tttBoardEl = document.getElementById("ttt-board");
+    const tttStatusEl = document.getElementById("ttt-status");
+    const tttResetBtn = document.getElementById("ttt-reset");
+    let tttBoard = Array(9).fill(null);
+    let tttCurrent = "X";
+    let tttWinner = null;
+    function tttLines() {
+      return [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6],
+      ];
+    }
+    function tttCheckWinner(board) {
+      for (const [a,b,c] of tttLines()) {
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) return { winner: board[a], line: [a,b,c] };
+      }
+      if (board.every(v => v !== null)) return { winner: "draw", line: [] };
+      return null;
+    }
+    function tttRender() {
+      tttBoardEl.innerHTML = "";
+      const result = tttCheckWinner(tttBoard);
+      tttWinner = result ? result.winner : null;
+      const winningLine = result && result.winner !== "draw" ? result.line : [];
+      tttBoard.forEach((value, index) => {
+        const cell = document.createElement("div");
+        cell.className = "ttt-cell";
+        if (winningLine.includes(index)) cell.classList.add("winning");
+        cell.textContent = value || "";
+        cell.addEventListener("click", () => {
+          if (tttWinner || tttBoard[index]) return;
+          tttBoard[index] = tttCurrent;
+          tttCurrent = tttCurrent === "X" ? "O" : "X";
+          tttRender();
+        });
+        tttBoardEl.appendChild(cell);
+      });
+      const p1 = getP1Name();
+      const p2 = getP2Name();
+      clearWinnerOverlay();
+      if (!result) {
+        const currentName = tttCurrent === "X" ? p1 : p2;
+        tttStatusEl.textContent = `Turn: ${currentName} (${tttCurrent})`;
+      } else if (result.winner === "draw") {
+        tttStatusEl.textContent = "Draw";
+        showWinnerOverlay("Draw");
+      } else {
+        const winName = result.winner === "X" ? p1 : p2;
+        tttStatusEl.textContent = `${winName} wins`;
+        showWinnerOverlay(`${winName} wins`);
+      }
+    }
+    function tttReset() {
+      clearWinnerOverlay();
+      tttBoard = Array(9).fill(null);
+      tttCurrent = "X";
+      tttWinner = null;
+      tttRender();
+    }
+    tttResetBtn.addEventListener("click", tttReset);
+
+    // UNO
+    const unoHandTopEl = document.getElementById("uno-hand-top");
+    const unoHandBottomEl = document.getElementById("uno-hand-bottom");
+    const unoDiscardEl = document.getElementById("uno-discard");
+    const unoDrawPileEl = document.getElementById("uno-draw-pile");
+    const unoStatusEl = document.getElementById("uno-status");
+    const unoDrawBtn = document.getElementById("uno-draw-btn");
+    const unoResetBtn = document.getElementById("uno-reset-btn");
+    const unoTopLabel = document.getElementById("uno-top-label");
+    const unoBottomLabel = document.getElementById("uno-bottom-label");
+    const UNO_COLORS = ["red", "green", "blue", "yellow"];
+    const UNO_VALUES = [0,1,2,3,4,5,6,7,8,9];
+    let unoDeck = [], unoDiscard = [], unoP1Hand = [], unoP2Hand = [];
+    let unoCurrentPlayer = "P1";
+    let unoWinner = null;
+    function unoCreateDeck() {
+      const deck = [];
+      UNO_COLORS.forEach(color => {
+        UNO_VALUES.forEach(value => {
+          deck.push({ color, value });
+          if (value !== 0) deck.push({ color, value });
+        });
+      });
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+    function unoStartRound() {
+      clearWinnerOverlay();
+      unoDeck = unoCreateDeck();
+      unoP1Hand = [];
+      unoP2Hand = [];
+      unoDiscard = [];
+      unoWinner = null;
+      unoCurrentPlayer = "P1";
+      for (let i = 0; i < 7; i++) {
+        unoP1Hand.push(unoDeck.pop());
+        unoP2Hand.push(unoDeck.pop());
+      }
+      let starter = unoDeck.pop();
+      while (!starter && unoDeck.length > 0) starter = unoDeck.pop();
+      if (starter) unoDiscard.push(starter);
+      unoRender();
+    }
+    function unoTopCard() { return unoDiscard[unoDiscard.length - 1] || null; }
+    function unoCanPlay(card, top) {
+      if (!top) return true;
+      return card.color === top.color || card.value === top.value;
+    }
+    function unoRender() {
+      const p1 = getP1Name();
+      const p2 = getP2Name();
+      unoTopLabel.textContent = p1;
+      unoBottomLabel.textContent = p2;
+      unoHandTopEl.innerHTML = "";
+      unoHandBottomEl.innerHTML = "";
+      const topCard = unoTopCard();
+      unoP1Hand.forEach((card, idx) => {
+        const el = document.createElement("div");
+        el.className = "uno-card " + card.color;
+        el.innerHTML = `<span class="uno-card-value">${card.value}</span>`;
+        el.addEventListener("click", () => {
+          if (unoWinner || unoCurrentPlayer !== "P1") return;
+          if (!unoCanPlay(card, topCard)) return;
+          unoPlayCard("P1", idx);
+        });
+        unoHandTopEl.appendChild(el);
+      });
+      unoP2Hand.forEach((card, idx) => {
+        const el = document.createElement("div");
+        el.className = "uno-card " + card.color;
+        el.innerHTML = `<span class="uno-card-value">${card.value}</span>`;
+        el.addEventListener("click", () => {
+          if (unoWinner || unoCurrentPlayer !== "P2") return;
+          if (!unoCanPlay(card, topCard)) return;
+          unoPlayCard("P2", idx);
+        });
+        unoHandBottomEl.appendChild(el);
+      });
+      unoDiscardEl.innerHTML = "";
+      if (topCard) {
+        const el = document.createElement("div");
+        el.className = "uno-card " + topCard.color;
+        el.innerHTML = `<span class="uno-card-value">${topCard.value}</span>`;
+        unoDiscardEl.appendChild(el);
+      }
+      unoDrawPileEl.innerHTML = "";
+      const back = document.createElement("div");
+      back.className = "uno-card back";
+      back.innerHTML = `<span class="uno-card-value">UNO</span>`;
+      unoDrawPileEl.appendChild(back);
+      clearWinnerOverlay();
+      if (unoWinner) {
+        const winnerName = unoWinner === "P1" ? p1 : p2;
+        unoStatusEl.textContent = `${winnerName} wins`;
+        showWinnerOverlay(`${winnerName} wins`);
+      } else {
+        const turnName = unoCurrentPlayer === "P1" ? p1 : p2;
+        unoStatusEl.textContent = `Turn: ${turnName}`;
+      }
+    }
+    function unoPlayCard(player, index) {
+      const hand = player === "P1" ? unoP1Hand : unoP2Hand;
+      const [card] = hand.splice(index, 1);
+      unoDiscard.push(card);
+      if (hand.length === 0) {
+        unoWinner = player;
+      } else {
+        unoCurrentPlayer = player === "P1" ? "P2" : "P1";
+      }
+      unoRender();
+    }
+    function unoDrawCard(player) {
+      if (unoDeck.length === 0) {
+        if (unoDiscard.length > 1) {
+          const top = unoDiscard.pop();
+          unoDeck = unoDiscard.slice();
+          unoDiscard = [top];
+          for (let i = unoDeck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [unoDeck[i], unoDeck[j]] = [unoDeck[j], unoDeck[i]];
+          }
+        }
+      }
+      if (unoDeck.length === 0) return;
+      const drawn = unoDeck.pop();
+      if (player === "P1") unoP1Hand.push(drawn); else unoP2Hand.push(drawn);
+      unoCurrentPlayer = player === "P1" ? "P2" : "P1";
+      unoRender();
+    }
+    unoDrawBtn.addEventListener("click", () => { if (!unoWinner) unoDrawCard(unoCurrentPlayer); });
+    unoResetBtn.addEventListener("click", unoStartRound);
+
+    // Math Duel
+    const mathQuestionEl = document.getElementById("math-question");
+    const mathSubEl = document.getElementById("math-sub");
+    const mathTimerEl = document.getElementById("math-timer");
+    const mathScoreP1El = document.getElementById("math-score-p1");
+    const mathScoreP2El = document.getElementById("math-score-p2");
+    const mathAnswerEl = document.getElementById("math-answer");
+    const mathSubmitBtn = document.getElementById("math-submit");
+    const mathStatusEl = document.getElementById("math-status");
+    const mathResetBtn = document.getElementById("math-reset");
+    let mathCurrentPlayer = "P1", mathP1Score = 0, mathP2Score = 0;
+    let mathA = 0, mathB = 0, mathOp = "+", mathAnswer = 0;
+    const MATH_WIN_SCORE = 5, MATH_TURN_SECONDS = 10;
+    let mathTimeLeft = MATH_TURN_SECONDS, mathTimerId = null;
+    function mathNewQuestion() {
+      const ops = ["+", "-", "×"];
+      mathOp = ops[Math.floor(Math.random() * ops.length)];
+      mathA = Math.floor(Math.random() * 10) + 1;
+      mathB = Math.floor(Math.random() * 10) + 1;
+      if (mathOp === "+") mathAnswer = mathA + mathB;
+      if (mathOp === "-") mathAnswer = mathA - mathB;
+      if (mathOp === "×") mathAnswer = mathA * mathB;
+    }
+    function mathStopTimer() { if (mathTimerId) { clearInterval(mathTimerId); mathTimerId = null; } }
+    function mathStartTimer() {
+      mathStopTimer();
+      mathTimeLeft = MATH_TURN_SECONDS;
+      mathTimerEl.textContent = `Time: ${mathTimeLeft}s`;
+      mathTimerId = setInterval(() => {
+        mathTimeLeft--;
+        mathTimerEl.textContent = `Time: ${mathTimeLeft}s`;
+        if (mathTimeLeft <= 0) { mathStopTimer(); mathHandleTimeout(); }
+      }, 1000);
+    }
+    function mathWinnerSlot() {
+      if (mathP1Score >= MATH_WIN_SCORE) return "P1";
+      if (mathP2Score >= MATH_WIN_SCORE) return "P2";
+      return null;
+    }
+    function mathRender() {
+      const p1 = getP1Name(), p2 = getP2Name();
+      mathQuestionEl.textContent = `${mathA} ${mathOp} ${mathB} = ?`;
+      const turnName = mathCurrentPlayer === "P1" ? p1 : p2;
+      mathSubEl.textContent = `Turn: ${turnName}`;
+      mathScoreP1El.textContent = `${p1}: ${mathP1Score}`;
+      mathScoreP2El.textContent = `${p2}: ${mathP2Score}`;
+      mathAnswerEl.value = "";
+      mathAnswerEl.focus();
+      mathTimerEl.textContent = `Time: ${mathTimeLeft}s`;
+      const w = mathWinnerSlot();
+      clearWinnerOverlay();
+      if (w) {
+        const name = w === "P1" ? p1 : p2;
+        mathStatusEl.textContent = `${name} wins`;
+        showWinnerOverlay(`${name} wins`);
+      } else {
+        if (!mathStatusEl.textContent) mathStatusEl.textContent = "";
+      }
+    }
+    function mathStartTurn() {
+      const w = mathWinnerSlot();
+      if (w) { mathStopTimer(); mathRender(); return; }
+      clearWinnerOverlay();
+      mathStatusEl.textContent = "";
+      mathNewQuestion();
+      mathStartTimer();
+      mathRender();
+    }
+    function mathHandleTimeout() {
+      const p1 = getP1Name(), p2 = getP2Name();
+      const name = mathCurrentPlayer === "P1" ? p1 : p2;
+      mathStatusEl.textContent = `Time up for ${name}`;
+      mathCurrentPlayer = mathCurrentPlayer === "P1" ? "P2" : "P1";
+      mathStartTurn();
+    }
+    function mathSubmit() {
+      if (mathWinnerSlot()) return;
+      const raw = mathAnswerEl.value.trim();
+      if (!raw) return;
+      const val = Number(raw);
+      mathStopTimer();
+      const p1 = getP1Name(), p2 = getP2Name();
+      if (val === mathAnswer) {
+        if (mathCurrentPlayer === "P1") mathP1Score++; else mathP2Score++;
+        mathStatusEl.textContent = "Correct";
+      } else {
+        mathStatusEl.textContent = "Wrong";
+      }
+      const w = mathWinnerSlot();
+      if (w) {
+        const name = w === "P1" ? p1 : p2;
+        showWinnerOverlay(`${name} wins`);
+        mathRender();
+        return;
+      }
+      mathCurrentPlayer = mathCurrentPlayer === "P1" ? "P2" : "P1";
+      mathStartTurn();
+    }
+    mathSubmitBtn.addEventListener("click", mathSubmit);
+    mathAnswerEl.addEventListener("keydown", e => { if (e.key === "Enter") mathSubmit(); });
+    mathResetBtn.addEventListener("click", () => {
+      clearWinnerOverlay();
+      mathStopTimer();
+      mathP1Score = 0; mathP2Score = 0; mathCurrentPlayer = "P1";
+      mathStartTurn();
+    });
+
+    // Word Duel with 30s timer
+    const wordScrambledEl = document.getElementById("word-scrambled");
+    const wordSubEl = document.getElementById("word-sub");
+    const wordTimerEl = document.getElementById("word-timer");
+    const wordScoreP1El = document.getElementById("word-score-p1");
+    const wordScoreP2El = document.getElementById("word-score-p2");
+    const wordAnswerEl = document.getElementById("word-answer");
+    const wordSubmitBtn = document.getElementById("word-submit");
+    const wordStatusEl = document.getElementById("word-status");
+    const wordResetBtn = document.getElementById("word-reset");
+    const WORDS = [
+      "react","pixel","brain","magic","space","storm","night","field","stone","river",
+      "light","sound","world","mouse","trace","plane","smile","dream","tower","ghost"
+    ];
+    let wordCurrentPlayer = "P1", wordP1Score = 0, wordP2Score = 0;
+    let wordCurrent = "", wordScrambled = "";
+    const WORD_WIN_SCORE = 5, WORD_TURN_SECONDS = 30;
+    let wordTimeLeft = WORD_TURN_SECONDS, wordTimerId = null;
+    function shuffleLetters(str) {
+      const arr = str.split("");
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr.join("");
+    }
+    function wordNewWord() {
+      wordCurrent = WORDS[Math.floor(Math.random() * WORDS.length)].toLowerCase();
+      let s = shuffleLetters(wordCurrent);
+      if (s === wordCurrent) s = shuffleLetters(wordCurrent);
+      wordScrambled = s;
+    }
+    function wordWinnerSlot() {
+      if (wordP1Score >= WORD_WIN_SCORE) return "P1";
+      if (wordP2Score >= WORD_WIN_SCORE) return "P2";
+      return null;
+    }
+    function wordStopTimer() { if (wordTimerId) { clearInterval(wordTimerId); wordTimerId = null; } }
+    function wordStartTimer() {
+      wordStopTimer();
+      wordTimeLeft = WORD_TURN_SECONDS;
+      wordTimerEl.textContent = `Time: ${wordTimeLeft}s`;
+      wordTimerId = setInterval(() => {
+        wordTimeLeft--;
+        wordTimerEl.textContent = `Time: ${wordTimeLeft}s`;
+        if (wordTimeLeft <= 0) { wordStopTimer(); wordHandleTimeout(); }
+      }, 1000);
+    }
+    function wordRender() {
+      const p1 = getP1Name(), p2 = getP2Name();
+      wordScrambledEl.textContent = wordScrambled.toUpperCase();
+      const turnName = wordCurrentPlayer === "P1" ? p1 : p2;
+      wordSubEl.textContent = `Turn: ${turnName}`;
+      wordScoreP1El.textContent = `${p1}: ${wordP1Score}`;
+      wordScoreP2El.textContent = `${p2}: ${wordP2Score}`;
+      wordAnswerEl.value = "";
+      wordAnswerEl.focus();
+      wordTimerEl.textContent = `Time: ${wordTimeLeft}s`;
+      clearWinnerOverlay();
+      const w = wordWinnerSlot();
+      if (w) {
+        const name = w === "P1" ? p1 : p2;
+        wordStatusEl.textContent = `${name} wins`;
+        showWinnerOverlay(`${name} wins`);
+      }
+    }
+    function wordStartTurn() {
+      const w = wordWinnerSlot();
+      if (w) { wordStopTimer(); wordRender(); return; }
+      clearWinnerOverlay();
+      wordStatusEl.textContent = "";
+      wordNewWord();
+      wordStartTimer();
+      wordRender();
+    }
+    function wordHandleTimeout() {
+      const p1 = getP1Name(), p2 = getP2Name();
+      const name = wordCurrentPlayer === "P1" ? p1 : p2;
+      wordStatusEl.textContent = `Time up for ${name}`;
+      wordCurrentPlayer = wordCurrentPlayer === "P1" ? "P2" : "P1";
+      wordStartTurn();
+    }
+    function wordSubmit() {
+      if (wordWinnerSlot()) return;
+      const guess = wordAnswerEl.value.trim().toLowerCase();
+      if (!guess) return;
+      wordStopTimer();
+      const p1 = getP1Name(), p2 = getP2Name();
+      if (guess === wordCurrent) {
+        if (wordCurrentPlayer === "P1") wordP1Score++; else wordP2Score++;
+        wordStatusEl.textContent = "Correct";
+      } else {
+        wordStatusEl.textContent = "Wrong";
+      }
+      const w = wordWinnerSlot();
+      if (w) {
+        const name = w === "P1" ? p1 : p2;
+        showWinnerOverlay(`${name} wins`);
+        wordRender();
+        return;
+      }
+      wordCurrentPlayer = wordCurrentPlayer === "P1" ? "P2" : "P1";
+      wordStartTurn();
+    }
+    wordSubmitBtn.addEventListener("click", wordSubmit);
+    wordAnswerEl.addEventListener("keydown", e => { if (e.key === "Enter") wordSubmit(); });
+    wordResetBtn.addEventListener("click", () => {
+      clearWinnerOverlay();
+      wordStopTimer();
+      wordP1Score = 0; wordP2Score = 0; wordCurrentPlayer = "P1";
+      wordStartTurn();
+    });
+
+    // Memory Flash Duel (pair matching)
+    const memBoardEl = document.getElementById("mem-board");
+    const memStatusEl = document.getElementById("mem-status");
+    const memScoreP1El = document.getElementById("mem-score-p1");
+    const memScoreP2El = document.getElementById("mem-score-p2");
+    const memResetBtn = document.getElementById("mem-reset");
+
+    const MEM_ROWS = 4;
+    const MEM_COLS = 4;
+    const MEM_TOTAL = MEM_ROWS * MEM_COLS; // 16
+    const MEM_SYMBOLS = ["⭐", "🔥", "🌊", "🍀", "⚡", "🌙", "🎲", "🎵"];
+
+    let memCards = [];
+    let memCurrentPlayer = "P1";
+    let memP1Score = 0;
+    let memP2Score = 0;
+    let memFlipped = []; // indices of currently flipped (max 2)
+    let memLock = false;
+    let memWinner = null;
+    let memPreviewTimer = null;
+
+    function memShuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function memInitGame() {
+      clearWinnerOverlay();
+      if (memPreviewTimer) {
+        clearTimeout(memPreviewTimer);
+        memPreviewTimer = null;
+      }
+      const base = MEM_SYMBOLS.slice(0, MEM_TOTAL / 2);
+      const deck = memShuffle([...base, ...base]);
+      memCards = deck.map((symbol, idx) => ({
+        index: idx,
+        symbol,
+        matched: false,
+        owner: null,
+      }));
+      memCurrentPlayer = "P1";
+      memP1Score = 0;
+      memP2Score = 0;
+      memFlipped = [];
+      memLock = false;
+      memWinner = null;
+
+      // Brief preview: show all cards, then hide
+      memFlipped = memCards.map((_, i) => i);
+      memRender();
+      memPreviewTimer = setTimeout(() => {
+        memFlipped = [];
+        memRender();
+      }, 1800);
+    }
+
+    function memPairsFound() {
+      return memCards.filter(c => c.matched).length / 2;
+    }
+
+    function memCheckEnd() {
+      if (memCards.every(c => c.matched)) {
+        const p1 = getP1Name();
+        const p2 = getP2Name();
+        if (memP1Score > memP2Score) {
+          memWinner = "P1";
+          memStatusEl.textContent = `${p1} wins`;
+          showWinnerOverlay(`${p1} wins`);
+        } else if (memP2Score > memP1Score) {
+          memWinner = "P2";
+          memStatusEl.textContent = `${p2} wins`;
+          showWinnerOverlay(`${p2} wins`);
+        } else {
+          memWinner = "draw";
+          memStatusEl.textContent = "Draw";
+          showWinnerOverlay("Draw");
+        }
+      }
+    }
+
+    function memRender() {
+      const p1 = getP1Name();
+      const p2 = getP2Name();
+      memScoreP1El.textContent = `${p1}: ${memP1Score}`;
+      memScoreP2El.textContent = `${p2}: ${memP2Score}`;
+
+      memBoardEl.innerHTML = "";
+      memCards.forEach((card, idx) => {
+        const cardEl = document.createElement("div");
+        cardEl.className = "mem-card";
+        if (card.owner === "P2") cardEl.classList.add("p2");
+        const isFlipped = card.matched || memFlipped.includes(idx);
+        if (isFlipped) cardEl.classList.add("flipped");
+        if (card.matched) cardEl.classList.add("matched");
+
+        cardEl.innerHTML = `
+          <div class="mem-card-inner">
+            <div class="mem-card-face mem-card-front"></div>
+            <div class="mem-card-face mem-card-back">${card.symbol}</div>
+          </div>
+        `;
+
+        cardEl.addEventListener("click", () => {
+          if (memWinner || memLock) return;
+          if (card.matched) return;
+          if (memFlipped.includes(idx)) return;
+
+          memFlipped.push(idx);
+          memRender();
+
+          if (memFlipped.length === 2) {
+            memLock = true;
+            const [i1, i2] = memFlipped;
+            const c1 = memCards[i1];
+            const c2 = memCards[i2];
+            setTimeout(() => {
+              if (c1.symbol === c2.symbol) {
+                c1.matched = true;
+                c2.matched = true;
+                c1.owner = memCurrentPlayer;
+                c2.owner = memCurrentPlayer;
+                if (memCurrentPlayer === "P1") memP1Score++;
+                else memP2Score++;
+                // same player goes again
+              } else {
+                // switch player on miss
+                memCurrentPlayer = memCurrentPlayer === "P1" ? "P2" : "P1";
+              }
+              memFlipped = [];
+              memLock = false;
+              clearWinnerOverlay();
+              memCheckEnd();
+              if (!memWinner) {
+                const turnName = memCurrentPlayer === "P1" ? p1 : p2;
+                memStatusEl.textContent = `Turn: ${turnName}`;
+              }
+              memRender();
+            }, 650);
+          }
+        });
+
+        memBoardEl.appendChild(cardEl);
+      });
+
+      if (!memWinner && memCards.some(c => !c.matched)) {
+        const p1Name = getP1Name();
+        const p2Name = getP2Name();
+        const turnName = memCurrentPlayer === "P1" ? p1Name : p2Name;
+        memStatusEl.textContent = `Turn: ${turnName}`;
+      }
+    }
+
+    memResetBtn.addEventListener("click", memInitGame);
+
+    // Initial boot
+    selectGame("tic-tac-toe");
+    tttRender();
+    unoStartRound();
+    mathStartTurn();
+    wordStartTurn();
+    memInitGame();
+    memRender();
+  </script>
+</body>
+</html>
